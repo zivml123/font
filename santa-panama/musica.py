@@ -1,6 +1,6 @@
 # Banda sonora original sintetizada: arpa/campanillas, colchón de cuerdas, cascabeles, tambores al estilo tamborito y efectos
 import numpy as np, wave, sys
-SR=44100; D=42; N=SR*D; L=np.zeros(N+SR*4); Rr=np.zeros(N+SR*4); rv=np.zeros((N+SR*4,2)); rng=np.random.default_rng(3)
+SR=44100; CORTO=len(sys.argv)>3 and sys.argv[3]=='corto'; D=30 if CORTO else 42; N=SR*D; L=np.zeros(N+SR*4); Rr=np.zeros(N+SR*4); rv=np.zeros((N+SR*4,2)); rng=np.random.default_rng(3)
 def put(x,t,g=1,pan=0,rev=.3):
     i=int(t*SR)
     if i<0 or i>=N: return
@@ -25,8 +25,10 @@ mel={0:[(0,81,1),(1,78,1),(2,74,1.5),(3.5,76,.5)],1:[(0,78,2),(2,73,1),(3,74,1)]
 4:[(0,81,1),(1,86,1),(2,85,.5),(2.5,83,.5),(3,81,1)],5:[(0,83,1.5),(1.5,81,.5),(2,78,2)],6:[(0,79,.5),(.5,81,.5),(1,83,1),(2,86,2)],7:[(0,85,1),(1,83,1),(2,81,2)],
 8:[(0,86,1),(1,85,.5),(1.5,83,.5),(2,81,1),(3,78,1)],9:[(0,83,2),(2,78,1),(3,81,1)],10:[(0,79,1),(1,83,1),(2,81,1),(3,79,1)],11:[(0,76,1),(1,78,1),(2,79,1),(3,85,1)],
 12:[(0,86,2),(2,83,1),(3,79,1)],13:[(0,81,2),(2,85,2)],14:[(0,81,2),(2,78,2)],15:[(0,83,4)],16:[(0,83,1),(1,86,1),(2,88,2)],17:[(0,85,2),(2,88,1),(3,91,1)],18:[(0,90,1.5),(1.5,88,.5),(2,86,2)],19:[(0,93,2),(2,90,2)],20:[(0,98,4)]}
-for b in range(21):
-    T=b*bar; c=ch[b]; soft=.6 if b<4 else(.5 if b in(14,15) else 1)
+SEQ=[0,1,3,4,5,6,7,8,12,13,16,17,18,19,20] if CORTO else range(21)
+TD=21.08 if CORTO else 31.7 # toque de los patines
+for k0,b in enumerate(SEQ):
+    T=k0*bar; c=ch[b]; soft=.6 if b<4 else(.5 if b in(14,15) else 1)
     for m in c: put(string(m+(12 if m<55 else 0),bar),T,.040*soft,(m-57)/20,.5)
     put(string(c[0]-12 if c[0]>45 else c[0],bar),T,.06*soft,0,.2)
     if b<19:
@@ -39,11 +41,11 @@ for b in range(21):
         for s,q,g in[(0,82,.30),(.75,150,.14),(1.5,150,.18),(2,82,.24),(2.5,215,.12),(3,150,.18),(3.5,215,.14)]: put(drum(q),T+s*B,g*.8,-.3 if q>200 else .1,.2)
         for i in range(8): put(noise(.06,5000,12000)*np.exp(-tt(.06)*50),T+i*B/2,.035,-.4,.1)
 # efectos
-t=tt(D); w=noise(D,150,900); env=np.interp(t,[0,3,8,15,23,29,31.5,34,36,42],[.5,.8,1,1,.8,1,.7,.15,.06,.05]); put(w*env*(.75+.25*np.sin(t*1.7)),0,.13,0,.1)
-sea=noise(D,200,2500); put(sea*np.interp(t,[0,15,18,29,36,42],[0,0,.5,.8,.35,.3])*(.55+.45*np.sin(t*.9)**2),0,.06,.2,.1)
-for a,g in[(8,.25),(15,.25),(23,.25),(28.9,.35)]: d=1.6; q=tt(d); put(noise(d,300,5000)*np.sin(np.pi*q/d)**2,a-.9,g*.5,0,.4)
-q=tt(1.2); put((np.sin(2*np.pi*46*q)*np.exp(-q*6)+noise(1.2,60,600)*np.exp(-q*7)*.7),31.7,.5,0,.4); q=tt(2.9); put(noise(2.9,900,5000)*np.exp(-q*1.3),31.7,.10,.1,.2)
-for i in range(46): put(bell(86+[0,2,4,7,9,12,14][i%7]+(i//7)%2*12,1.0),31.6+i*.075,.018,rng.uniform(-.8,.8),.7)
+t=tt(D); w=noise(D,150,900); env=np.interp(t,[0,2,6,11,15,19,21,23,24,30] if CORTO else [0,3,8,15,23,29,31.5,34,36,42],[.5,.8,1,1,.8,1,.7,.15,.06,.05]); put(w*env*(.75+.25*np.sin(t*1.7)),0,.13,0,.1)
+sea=noise(D,200,2500); put(sea*np.interp(t,[0,10,11,19,24,30] if CORTO else [0,15,18,29,36,42],[0,0,.5,.8,.35,.3])*(.55+.45*np.sin(t*.9)**2),0,.06,.2,.1)
+for a,g in([(6.5,.25),(10.5,.25),(14.5,.25),(19,.35)] if CORTO else [(8,.25),(15,.25),(23,.25),(28.9,.35)]): d=1.6; q=tt(d); put(noise(d,300,5000)*np.sin(np.pi*q/d)**2,a-.9,g*.5,0,.4)
+q=tt(1.2); put((np.sin(2*np.pi*46*q)*np.exp(-q*6)+noise(1.2,60,600)*np.exp(-q*7)*.7),TD,.5,0,.4); q=tt(2.9); put(noise(2.9,900,5000)*np.exp(-q*1.3),TD,.10,.1,.2)
+for i in range(46): put(bell(86+[0,2,4,7,9,12,14][i%7]+(i//7)%2*12,1.0),TD-.1+i*.075,.018,rng.uniform(-.8,.8),.7)
 import json
 for tb in map(float,sys.argv[2].split(',')):
     q=tt(1.6); put(noise(1.6,40,700)*np.exp(-q*5),tb+.25,.30,rng.uniform(-.6,.6),.7); cr=noise(1.4,2500,9000)*(rng.random(int(1.4*SR))>.985)*np.exp(-tt(1.4)*2.2); put(cr,tb+.75,.22,rng.uniform(-.6,.6),.4)
