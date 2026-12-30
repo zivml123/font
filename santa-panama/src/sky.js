@@ -32,7 +32,7 @@ export function makeSky(renderer) {
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
     fragmentShader: SKY_LIB + `varying vec3 vD; uniform float uEnv,uTime; uniform vec3 uMoon;
       float h(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
-      void main(){ vec3 d=normalize(vD); vec3 c=skyLUT(d);
+      void main(){ vec3 d=normalize(vD); vec3 c=skyLUT(d.y<.012?normalize(vec3(d.x,.012,d.z)):d);
        if(uEnv>.5){ if(d.y<0.) c=mix(skyLUT(normalize(vec3(d.x,.03,d.z))),vec3(.012,.03,.04)*(.3+uSkyGain),smoothstep(0.,-.25,d.y)); c+=vec3(.05,.028,.012)*uNight*exp(-abs(d.y)*9.); }
        else { float m=dot(d,uSunDir); c+=uSunCol*(smoothstep(.99990,.99996,m)*60.+pow(max(m,0.),900.)*1.2)*step(-.01,d.y);
         vec3 g=d*170.,i=floor(g); float s=h(i); vec3 o=vec3(h(i+7.),h(i+13.),h(i+29.))*.6+.2; float r=length(fract(g)-o); c+=uNight*smoothstep(.0,.25,d.y)*step(.985,s)*smoothstep(.085,.0,r)*(.5+.5*sin(uTime*3.+s*900.))*vec3(.8,.9,1.2)*pow((s-.985)/.015,3.)*3.2;
