@@ -8,12 +8,13 @@ export function makeFX() {
   const pd = new Float32Array(SN * 2 * 4), pt = new THREE.DataTexture(pd, SN, 2, THREE.RGBAFormat, THREE.FloatType); pt.minFilter = pt.magFilter = THREE.NearestFilter;
   const mk = (n, vs, u) => { const o = new THREE.Points(ids(n), new THREE.ShaderMaterial({ uniforms: u, vertexShader: H + vs, fragmentShader: SPR, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); o.frustumCulled = false; grp.add(o); return o; };
   const C = { uTime: { value: 0 }, uH: { value: 1080 }, uExp: { value: 1 } };
-  const uT = { ...C, tPath: { value: pt }, uT0: { value: 0 }, uT1: { value: 1 }, uTouch: { value: 99 }, uGround: { value: 0 }, uAmt: { value: 1 } };
-  mk(N, `uniform sampler2D tPath; uniform float uTime,uT0,uT1,uH,uTouch,uGround,uAmt,uExp; varying vec3 vC; varying float vA;
+  const uT = { ...C, tPath: { value: pt }, uT0: { value: 0 }, uT1: { value: 1 }, uTouch: { value: 99 }, uGround: { value: 0 }, uAmt: { value: 1 }, uBird: { value: 0 } };
+  mk(N, `uniform sampler2D tPath; uniform float uTime,uT0,uT1,uH,uTouch,uGround,uAmt,uExp,uBird; varying vec3 vC; varying float vA;
    vec4 P(float t,int r){ float x=clamp((t-uT0)/(uT1-uT0),0.,1.)*${SN - 1}.; int i=int(x); return mix(texelFetch(tPath,ivec2(i,r),0),texelFetch(tPath,ivec2(min(i+1,${SN - 1}),r),0),fract(x)); }
    void main(){ float id=position.x; float L=1.5+h1(id)*2.4; float ph=h1(id+3.1)*L; float cyc=floor((uTime+ph)/L); float age=(uTime+ph)-cyc*L; float tb=uTime-age; vec3 r=h3(id+cyc*13.7), r2=h3(id*1.7+cyc*5.1+9.);
     vec4 a=P(tb,0); vec3 f=P(tb,1).xyz; float sp=a.w; vec3 rt=normalize(cross(f,vec3(0.,1.,0.)));
     bool deer=r2.x<.42; vec3 p=a.xyz+f*(deer? mix(5.,20.,r.x):mix(-3.4,2.5,r.x))+rt*(r.y-.5)*(deer?2.8:2.6)+vec3(0.,deer?.2:.15,0.);
+    if(uBird>.5){ if(h1(id+.7)>.13) { gl_Position=vec4(2.); return; } p=a.xyz+(r-.5)*.35; }
     vec3 v=f*sp*.10*(1.-exp(-age*1.4))/1.4+(r2-.5)*vec3(4.2,3.,4.2)*(1.-exp(-age*.9)); p+=v; p+=vec3(sin(p.y*.7+id),cos(p.x*.5+id*1.3),sin(p.x*.6+id*.7))*.32*age; p.y-=.55*age*age*.35;
     float spray=step(uTouch,tb)*step(r2.y,.7)*step(1.5,sp); if(spray>.5){ float vv=sp*.10+2.; p=a.xyz+f*mix(-3.4,3.2,r.x)+rt*(r.y>.5?1.:-1.)*1.3; p+=(f*(.45*r2.z)+rt*(r.y>.5?1.:-1.)*(.15+.7*r.z)+vec3(0.,.25+.7*r2.x,0.))*vv*age; p.y-=4.*age*age; p.y=max(p.y,uGround+.1); }
     if(uGround>.5) p.y=max(p.y,uGround+.08);

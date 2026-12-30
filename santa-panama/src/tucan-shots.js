@@ -1,0 +1,19 @@
+const L=(a,b,t)=>a+(b-a)*t, S=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}, sin=Math.sin;
+export const CHAR='tucan';
+const TREE=[292,29.6,800];
+const fall=t=>[-4300+t*150,3300-t*95,3300-t*60];
+const dusk={ sunEl:-4.5, sunAz:246, sun:[.45,.55,.95], si:.4, exp:1.7, night:1, hemi:.17, cl:[900,1450,.34,.6], world:true, K:1.7, key:.5, bird:1, dust:.7 };
+export const SHOTS=[
+ { d:7, sat:true, noChar:true, sunEl:15, sunAz:250, sun:[1,.76,.5], si:4.2, exp:.74, hemi:.35, cl:[1500,2300,.42,1], head:[1,-.4,0], bird:1, dust:2.2, shake:.3, pos:fall, star:t=>({p:fall(t),k:16}),
+   cam:t=>{const p=fall(t),u=S(0,7,t);return{p:[p[0]+L(-24,-12,u),p[1]+L(17,12,u),p[2]+L(24,15,u)],l:[p[0]+6,p[1]-L(1.5,1,u),p[2]-3],f:50};}, title:['Tilo','Y  LA  ESTRELLA  PERDIDA',.19], tin:[1,2], tout:[5.4,6.4] },
+ { d:7.5, plate:true, perch:true, sunEl:42, sunAz:140, sun:[1,.88,.66], si:3.4, exp:.8, hemi:.55, amb:[.7,.95,.65], envK:.7, head:[1,0,0], hk:1, dust:0, shake:.12, pos:t=>[0,5,0],
+   star:t=>({p:[4.15+.25*sin(t*1.4)*(1-S(5,7,t)),L(15,6.3,S(3.1,6.8,t)),.5],k:4.5}), cam:t=>({p:[L(2.4,3.2,t/7.5),6.3,L(15,12.4,t/7.5)],l:[1.5,5.75,0],f:34}),
+   pose:t=>({perch:1,carry:0,flap:0,headYaw:-.75*S(.7,1,t)*(1-S(1.8,2.1,t))+.35*S(2.3,2.5,t)*(1-S(3.2,3.5,t))-.12*S(5.5,6.5,t),headPitch:.62*S(3.4,3.8,t)*(1-S(4.6,6.7,t))-.08*S(1,1.2,t)*(1-S(1.9,2.1,t)),headRoll:.3*S(4,4.25,t)*(1-S(5.2,5.5,t)),open:S(6.3,6.8,t)}) },
+ { d:3.5, plate:true, perch:true, sunEl:42, sunAz:140, sun:[1,.88,.66], si:3.2, exp:.8, hemi:.55, amb:[.7,.95,.65], envK:.7, head:[1,0,0], hk:1, dust:0, shake:.06, pos:t=>[0,5,0], cam:t=>({p:[L(4.4,3.6,t/3.5),6.7,L(8,6.8,t/3.5)],l:[1.9,6.15,0],f:33}),
+   pose:t=>({perch:1,carry:1,flap:0,key:1.4,headYaw:-.32*S(.3,.6,t)+.5*S(1.9,2.2,t),headRoll:-.2*S(.9,1.1,t)*(1-S(1.8,2,t)),headPitch:.1*S(2.3,2.8,t)}) },
+ { d:5, photo:'fotos/aerea.jpg', sunEl:58, sunAz:200, sun:[1,.95,.86], si:2.8, exp:.8, hemi:.9, amb:[.8,.88,1], envK:1.1, head:[1,0,0], bird:1, dust:1.3, shake:0, bank:t=>.22-.05*t, pos:t=>{const u=t/5;return[L(-24,4.5,u),L(9,.6,u)+sin(t*1.7)*.35,L(-72,-17,Math.pow(u,.85))];}, cam:t=>({p:[0,0,0],l:[0,0,-100],f:42}), pan:t=>[L(.47,.52,t/5),.52,L(.83,.77,t/5)], pose:t=>({carry:1}) },
+ { d:5, photo:'fotos/skyline.jpg', grade:[1,.88,.74], sunEl:20, sunAz:225, sun:[1,.80,.58], si:3.4, exp:.8, hemi:.75, amb:[.9,.9,1], envK:1, head:[-1,0,0], bird:1, dust:1.2, shake:0, bank:t=>-.1, pos:t=>{const u=t/5;return[L(17,-1.5,u),L(3.4,1.6,u)+sin(t*1.6)*.3,L(-27,-15.5,u)];}, cam:t=>({p:[0,0,0],l:[0,0,-100],f:42}), pan:t=>[L(.55,.47,t/5),.5,L(.95,.88,t/5)], pose:t=>({carry:1,headYaw:-.25*S(2.4,3,t)*(1-S(4,4.5,t))}) },
+ { d:5, photo:'fotos/noche.jpg', sunEl:-5, sunAz:250, sun:[1,.66,.4], si:3.6, exp:1.2, night:1, hemi:1.5, amb:[.7,.6,.62], envK:2, head:[1,0,0], bird:1, dust:1.2, shake:0, bank:t=>.2-.04*t, pos:t=>{const u=t/5;return[L(-20,-1,u),L(8,.5,u)+sin(t*1.6)*.3,L(-66,-15,Math.pow(u,.8))];}, cam:t=>({p:[0,0,0],l:[0,0,-100],f:42}), pan:t=>[L(.48,.5,t/5),L(.53,.51,t/5),L(.97,.9,t/5)], pose:t=>({carry:1,key:2}) },
+ { d:6, ...dusk, head:[-1,0,0], hk:.55, pos:t=>{const u=1-Math.pow(1-Math.min(1,t/3.6),2.2),o=S(4.4,6,t);return[TREE[0]+L(34,1.75,u)+o*9,TREE[1]+L(9,.1,u)+sin(t*2.1)*.14+o*4,TREE[2]+L(9,.0,u)+o*5];}, cam:t=>{const u=S(3.9,6,t);return{p:[TREE[0]+L(6.5,19,u),TREE[1]+L(1.4,-1.5,u),TREE[2]+L(11.5,30,u)],l:[TREE[0]+L(1.6,-1,u),TREE[1]+L(.35,-8,u),TREE[2]],f:L(44,56,u)};}, tree:t=>S(3.85,5,t), flash:t=>S(3.8,3.95,t)*Math.exp(-Math.max(0,t-3.95)*1.8), pose:t=>({carry:t<3.85?1:0,flap:1,key:.3}) },
+ { d:6, ...dusk, K:3.2, head:[1,0,0], hk:0, snow:.9, fw:-.9, bank:t=>.35, pos:t=>{const a=-2.5+t*.62;return[TREE[0]+57+Math.cos(a)*5,13+t*.8,TREE[2]+4+sin(a)*5];}, cam:t=>{const u=S(0,6,t);return{p:[TREE[0]+L(78,86,u),L(9,13,u),TREE[2]+L(12,16,u)],l:[TREE[0]+L(14,10,u),L(19,25,u),TREE[2]-L(18,24,u)],f:58};}, tree:t=>1, pose:t=>({carry:0,flap:.9}), title:['¡Feliz Navidad!','FIN',.2], tin:[2,3] },
+];
