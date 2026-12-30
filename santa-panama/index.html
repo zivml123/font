@@ -2,7 +2,7 @@
 <style>html,body{margin:0;height:100%;background:#05070c;color:#fff3d6;font:15px system-ui}body{display:grid;place-items:center}canvas{width:min(100vw,177.78vh);aspect-ratio:16/9;display:block}#m{position:fixed;text-align:center}button{font:inherit;padding:12px 26px;border-radius:99px;border:1px solid #f2c66d;background:#a50d13;color:#fff;cursor:pointer}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body><canvas id="c"></canvas><div id="m"><button id="b">▶ Volar con Santa</button></div>
 <script type="module">
-const q=new URLSearchParams(location.search); const mod=await import(q.has('real')?'./src/real.js':'./src/main.js'); const create=mod.create, DUR=mod.DUR||30;
+const q=new URLSearchParams(location.search); const mod=await import(q.has('coco')?'./src/coco.js':q.has('real')?'./src/real.js':'./src/main.js'); const create=mod.create, DUR=mod.DUR||30;
 const  c=document.getElementById('c'), m=document.getElementById('m');
 if(q.has('capture')){ m.remove(); const W=+q.get('w')||1920,H=+q.get('h')||1080; c.style.cssText=`width:${W}px;height:${H}px`; const a=await create(c,W,H,{samples:+(q.get('s')??4)});
  window.shot=(t,fps,ql=.95)=>{ const t0=performance.now(); a.render(t,fps); const u=c.toDataURL('image/jpeg',ql); return {u,ms:performance.now()-t0}; }; window.ready=true; }

@@ -14,3 +14,9 @@ Corto de 42 s generado por código (Three.js / WebGL2): Santa vuela sobre el Can
 | Olas de Gerstner y reflejo planar | `src/ocean.js` |
 | Nubes volumétricas, bloom, motion blur | `src/post.js` |
 | Partículas calculadas en el vertex shader | `src/fx.js` |
+
+## «Tilo contra el coco» (60 s)
+Corto cómico original. `node render.mjs <salida> --coco` y `python3 musica_coco.py musica.wav`.
+Los cuerpos parten de la malla base humana de MakeHuman (CC0, ver `personas/`), con esqueleto de 27 huesos y cinemática inversa.
+Camisa, pantalón, falda, capa, toldo y estandartes usan simulación de tela (dinámica basada en posiciones, `src/persona.js`).
+Las texturas PBR del pueblo son procedurales y la luz y el humo son volumétricos (raymarching, `src/post.js`).

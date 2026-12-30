@@ -32,10 +32,18 @@ export function makePost(renderer, W, H, opt = {}) {
     float al=1.-T; if(aw>0.){ float d=ad/aw; vec3 hz=skyLUT(normalize(vec3(rd.x,max(rd.y,.015),rd.z))); float f=exp(-d*.000075); C=mix(hz*al,C,f); } gl_FragColor=vec4(C,al); }`, uCl);
   const uBl = { t: { value: null }, uPx: { value: new THREE.Vector2(1 / cw, 1 / ch) } };
   const blurM = P(`uniform sampler2D t; uniform vec2 uPx; void main(){ vec4 s=vec4(0.); float w=0.; vec4 c=texture2D(t,vUv); for(int x=-2;x<=2;x++) for(int y=-2;y<=2;y++){ vec4 q=texture2D(t,vUv+vec2(x,y)*uPx); float k=exp(-float(x*x+y*y)*.28)*exp(-abs(q.a-c.a)*1.5); s+=q*k; w+=k; } gl_FragColor=s/w; }`, uBl);
-  const uCo = { ...skyU, ...R, tM: { value: main.texture }, tCl: { value: cloudB.texture }, uFog: { value: 1 }, uPx: uBl.uPx };
-  const compM = P(SKY_LIB + REC + `uniform sampler2D tM,tCl; uniform float uFog; uniform vec2 uPx; void main(){ vec3 c=min(texture2D(tM,vUv).rgb,vec3(400.)); float z=textureLod(tDepth,vUv,0.).r; vec3 w=wpos(vUv,z), d=w-uCam; float L=length(d); d/=L;
+  const volA = hf(cw, ch), volB = hf(cw, ch), uVo = { ...skyU, ...R, tC: uCl.tC, uSM: { value: null }, uSMx: { value: new THREE.Matrix4() }, uFrame: uCl.uFrame, uHz: { value: .006 }, uG: { value: 1.6 }, uPf: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uPd: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uPc: { value: [0, 1, 2].map(() => V3(1, 1, 1)) }, uAm: { value: V3(.3, .35, .45) } };
+  /* ray-marched volumes: sun shafts through the shadow map and self-shadowed smoke */
+  const volM = P(SKY_LIB + REC + `precision highp sampler3D; precision highp sampler2DShadow; uniform sampler3D tC; uniform sampler2DShadow uSM; uniform mat4 uSMx; uniform float uFrame,uHz,uG; uniform vec4 uPf[3],uPd[3]; uniform vec3 uPc[3],uAm;
+   float sh(vec3 p){ vec4 c=uSMx*vec4(p,1.); c.xyz/=c.w; if(any(lessThan(c.xyz,vec3(0.)))||any(greaterThan(c.xyz,vec3(1.)))) return 1.; return texture(uSM,vec3(c.xy,c.z-.0015)); }
+   float dn(vec3 p,vec4 f,vec4 d){ vec3 q=(p-f.xyz)/vec3(f.w,f.w*d.z,f.w); float r=length(q); if(r>1.) return 0.; vec3 n=p*.85*d.w+vec3(0.,-d.y*.10,d.y*.03); float e=texture(tC,n).r*.62+texture(tC,n*2.1).g*.38; return d.x*smoothstep(0.,.34,(1.-r)*1.3+e*1.25-1.12)*smoothstep(1.,.72,r); }
+   void main(){ float z=textureLod(tDepth,vUv,0.).r; vec3 w=wpos(vUv,z), d=w-uCam; float L=length(d); d/=L; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.37); float mu=dot(d,uSunDir), T=1.; vec3 S=vec3(0.); float ph=.055+.10*.64/pow(1.36-1.2*mu,1.5);
+    for(int k=0;k<3;k++){ if(uPd[k].x<=0.) continue; vec4 f=uPf[k]; float sy=uPd[k].z; vec3 o=(uCam-f.xyz)/vec3(1.,sy,1.), e=d/vec3(1.,sy,1.); float a=dot(e,e), b=dot(o,e), c=dot(o,o)-f.w*f.w, D=b*b-a*c; if(D<=0.) continue; D=sqrt(D); float t0=max((-b-D)/a,0.), t1=min((-b+D)/a,L); if(t1<=t0) continue; float dt=(t1-t0)/18.; for(int i=0;i<18;i++){ vec3 p=uCam+d*(t0+(float(i)+j)*dt); float q=dn(p,f,uPd[k]); if(q<.01) continue; float od=0.; for(int m=1;m<4;m++) od+=dn(p+uSunDir*f.w*.17*float(m),f,uPd[k]); float s=exp(-od*f.w*.17*.55)*.85+.15; float a1=1.-exp(-q*dt); S+=T*a1*uPc[k]*(uSunCol*s*sh(p)*(.30+ph)+uAm); T*=1.-a1; if(T<.02) break; } }
+    float tm=min(L,46.), dt=tm/16.; for(int i=0;i<16;i++){ vec3 p=uCam+d*((float(i)+j)*dt); float q=uHz*exp(-max(p.y-uG,0.)*.16)*(.5+texture(tC,p*.021).r); float a1=1.-exp(-q*dt); S+=T*a1*(uSunCol*ph*2.2*sh(p)+uAm*.35); T*=1.-a1; } gl_FragColor=vec4(S,T); }`, uVo);
+  const uCo = { tVo: { value: volB.texture }, uVoOn: { value: 0 }, ...skyU, ...R, tM: { value: main.texture }, tCl: { value: cloudB.texture }, uFog: { value: 1 }, uPx: uBl.uPx };
+  const compM = P(SKY_LIB + REC + `uniform sampler2D tM,tCl,tVo; uniform float uFog,uVoOn; uniform vec2 uPx; void main(){ vec3 c=min(texture2D(tM,vUv).rgb,vec3(400.)); float z=textureLod(tDepth,vUv,0.).r; vec3 w=wpos(vUv,z), d=w-uCam; float L=length(d); d/=L;
      if(z<.9999999){ float hm=max((uCam.y+w.y)*.5,0.); float od=L*uFog*exp(-hm/1100.); vec3 T=exp(-od*vec3(.000050,.000066,.000092)); vec3 hz=skyLUT(normalize(vec3(d.x,max(d.y,.012)+.01,d.z))); float mu=max(dot(d,uSunDir),0.); hz+=uSunCol*pow(mu,14.)*.10+vec3(.035,.021,.011)*uNight; c=c*T+hz*(1.-T); }
-     vec4 k=texture2D(tCl,vUv); float sky=step(.9999999,z); if(sky<.5&&L<260.&&k.a>.0){ k*=smoothstep(0.,120.,L); } gl_FragColor=vec4(c*(1.-k.a)+k.rgb,1.); }`, uCo);
+     vec4 k=texture2D(tCl,vUv); float sky=step(.9999999,z); if(sky<.5&&L<260.&&k.a>.0){ k*=smoothstep(0.,120.,L); } c=c*(1.-k.a)+k.rgb; if(uVoOn>.5){ vec4 V=texture2D(tVo,vUv); c=c*V.a+V.rgb; } gl_FragColor=vec4(c,1.); }`, uCo);
   const uMb = { ...R, t: { value: comp.texture }, uPVP: { value: new THREE.Matrix4() }, uObj: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uSh: { value: .5 }, uLo: { value: V3(-2.6, -.12, -1.7) }, uHi: { value: V3(13.8, 4, 1.7) }, uFrame: uCl.uFrame, uAsp: { value: W / H } };
   /* per-pixel velocity: camera reprojection + rigid motion of the sleigh (oriented box) */
   const mbM = P(REC + `uniform sampler2D t; uniform mat4 uPVP,uObj,uInv; uniform float uSh,uFrame,uAsp; uniform vec3 uLo,uHi;
@@ -59,11 +67,11 @@ export function makePost(renderer, W, H, opt = {}) {
     camera.updateMatrixWorld(); R.uCam.value.copy(camera.position); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); R.uIVP.value.copy(VP).invert();
     if (o.refl) { mirrorCam(camera, mc, ocean.u.uRM.value); ocean.mesh.visible = false; o.hideInRefl.forEach(x => x.visible = false); renderer.clippingPlanes = clip; renderer.setRenderTarget(refl); renderer.clear(); renderer.render(scene, mc); renderer.clippingPlanes = []; ocean.mesh.visible = true; o.hideInRefl.forEach(x => x.visible = true); }
     ocean.u.tRefl.value = refl.texture; renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, camera);
-    pass(clouds, cloud); uBl.t.value = cloud.texture; pass(blurM, cloudB); pass(compM, comp);
+    pass(clouds, cloud); uBl.t.value = cloud.texture; pass(blurM, cloudB); uCo.uVoOn.value = o.vol ? 1 : 0; if (o.vol) { uVo.uSM.value = o.vol.shadow.map.depthTexture; uVo.uSMx.value.copy(o.vol.shadow.matrix); pass(volM, volA); uBl.t.value = volA.texture; pass(blurM, volB); } pass(compM, comp);
     uMb.uPVP.value.copy(o.prevVP); uMb.uObj.value.copy(o.prevObj); uMb.uInv.value.copy(o.obj).invert(); pass(mbM, mb);
     let src = mb.texture; mips.forEach((m, i) => { uD.t.value = src; uD.uPx.value.set(1 / (W >> i), 1 / (H >> i)); uD.uF.value = i ? 0 : 1; pass(downM, m[0]); src = m[0].texture; });
     for (let i = 5; i >= 0; i--) { uU.t.value = i === 5 ? mips[6][0].texture : mips[i + 1][1].texture; uU.tB.value = mips[i][0].texture; uU.uPx.value.set(1 / (W >> (i + 2)), 1 / (H >> (i + 2))); pass(upM, mips[i][1]); }
     pass(finM, null);
   }
-  return { render, uCl, uCo, uMb, uF, main };
+  return { render, uVo, uCl, uCo, uMb, uF, main };
 }

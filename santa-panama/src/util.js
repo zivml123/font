@@ -50,22 +50,27 @@ export function pbrLib() {
     concrete: pbrTex(n, (u, v) => .5 + .3 * fbm(u * 8, v * 8, 4, 6, 8) - (((u * 4) % 1) < .015 || ((v * 4) % 1) < .015 ? .3 : 0), 1),
     water: pbrTex(n, (u, v) => { const q = fbm(u * 5, v * 5, 1, 5, 5); return Math.pow(1 - Math.abs(2 * q - 1), 2); }, 1.6),
     leaf: pbrTex(n, (u, v) => 1 - worley(u * 12, v * 12, .3, 12) * .8, 2.5),
+    plaster: pbrTex(n, (u, v) => { const c = Math.abs(fbm(u * 5, v * 5, 11, 5, 5) - .5); return .35 + .5 * fbm(u * 9, v * 9, 6, 5, 9) - .3 * Math.exp(-c * 90); }, 1.5),
+    paver: pbrTex(512, (u, v) => { const r = Math.floor(v * 8), x = u * 6 + (r % 2) * .5, fx = x % 1, fy = (v * 8) % 1, id = hash3(mod(Math.floor(x), 6), r, 3), e = Math.min(fx, 1 - fx) * 1.33, g = Math.min(e, Math.min(fy, 1 - fy)); return smooth(.015, .09, g) * (.55 + .3 * id) + .22 * fbm(u * 16, v * 16, 2, 4, 16) * smooth(.0, .06, g); }, 1.6),
+    brick: pbrTex(n, (u, v) => { const r = Math.floor(v * 16), x = u * 6 + (r % 2) * .5, fx = x % 1, fy = (v * 16) % 1, g = Math.min(Math.min(fx, 1 - fx) * 2.6, Math.min(fy, 1 - fy)); return smooth(.03, .14, g) * (.5 + .35 * hash3(mod(Math.floor(x), 6), r, 9)) + .15 * noise3(u * 64, v * 64, 1, 64); }, 1.6),
+    wood: pbrTex(n, (u, v) => { const q = fbm(u * 4, v * 32, 4, 4, 4); return .3 + .5 * q + .2 * Math.sin((u * 6 + q) * 25.13 * .5) ** 2; }, 1.6),
+    shell: pbrTex(n, (u, v) => .45 + .35 * (1 - worley(u * 14, v * 14, .5, 14)) + .2 * fbm(u * 7, v * 7, 4, 4, 7), 1.6),
     lacquer: pbrTex(n, (u, v) => .5 + .25 * fbm(u * 6, v * 6, 8, 5, 6), .35),
   };
   return _tex;
 }
 /* Triplanar detail (normal + roughness + albedo modulation) injected in a standard material */
-export function tri(mat, tex, { scale = 1, normal = .6, albedo = .4, rough = .2, world = false, extra } = {}) {
+export function tri(mat, tex, { scale = 1, normal = .6, albedo = .4, rough = .2, world = false, rest = false, extra } = {}) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uTri = { value: tex }; s.uniforms.uTriP = { value: new THREE.Vector4(scale, normal, albedo, rough) };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP; varying vec3 vLN;' + (extra?.vHead || ''))
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP; varying vec3 vLN;' + (rest ? 'attribute vec3 rest,restN;' : '') + (extra?.vHead || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (extra?.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (extra?.vPos || '') + (world ? `
         vec4 wpT=vec4(position,1.); vec3 wnT=normal;
         #ifdef USE_INSTANCING
           wpT=instanceMatrix*wpT; wnT=mat3(instanceMatrix)*wnT;
         #endif
-        vLP=(modelMatrix*wpT).xyz; vLN=mat3(modelMatrix)*wnT;` : 'vLP=position; vLN=normal;'));
+        vLP=(modelMatrix*wpT).xyz; vLN=mat3(modelMatrix)*wnT;` : rest ? 'vLP=rest; vLN=restN;' : 'vLP=position; vLN=normal;'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLP; varying vec3 vLN; uniform sampler2D uTri; uniform vec4 uTriP; ${world ? '' : 'uniform mat3 normalMatrix;'} float triH; vec3 triOff; ${extra?.fHead || ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -79,7 +84,7 @@ export function tri(mat, tex, { scale = 1, normal = .6, albedo = .4, rough = .2,
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (extra?.fEmis || ''));
     extra?.uniforms && Object.assign(s.uniforms, extra.uniforms);
   };
-  const key = 'tri' + world + (extra ? extra.key : ''); mat.customProgramCacheKey = () => key; return mat;
+  const key = 'tri' + world + rest + (extra ? extra.key : ''); mat.customProgramCacheKey = () => key; return mat;
 }
 
 /* ---------- SDF primitives + naive surface nets mesher ---------- */
